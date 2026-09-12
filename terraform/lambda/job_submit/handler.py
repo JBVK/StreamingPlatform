@@ -43,6 +43,7 @@ def rendition(name_modifier, width, height, max_bitrate, audio_bitrate):
         },
         "AudioDescriptions": [
             {
+                "AudioSourceName": "Audio Selector 1",
                 "CodecSettings": {
                     "Codec": "AAC",
                     "AacSettings": {
@@ -78,7 +79,14 @@ def video_id_from_key(key):
 
 def job_settings(source_url, video_id):
     return {
-        "Inputs": [{"FileInput": source_url}],
+        "Inputs": [
+            {
+                "FileInput": source_url,
+                "AudioSelectors": {
+                    "Audio Selector 1": {"DefaultSelection": "DEFAULT"}
+                },
+            }
+        ],
         "OutputGroups": [
             {
                 "Name": "HLS",
