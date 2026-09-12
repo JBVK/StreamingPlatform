@@ -1,5 +1,6 @@
 resource "aws_s3_bucket" "ingest" {
-  bucket = local.ingest_bucket_name
+  bucket           = local.ingest_bucket_name
+  bucket_namespace = "account-regional"
 }
 
 resource "aws_s3_bucket_public_access_block" "ingest" {

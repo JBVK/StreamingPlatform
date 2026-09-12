@@ -34,7 +34,7 @@ resource either, so a template would mean Cloud Control API.)
 ```bash
 cd terraform
 terraform init
-terraform apply -var 'aws_region=eu-north-1' -var 'bucket_name_suffix=<account-id>'
+terraform apply
 
 aws s3 cp my-talk.mp4 "s3://$(terraform output -raw ingest_bucket_name)/uploads/"
 ```
@@ -43,9 +43,9 @@ Output appears under `video/my-talk/` in the delivery bucket — the video id is
 the source filename, lowercased and stripped of anything not `[a-z0-9-]`.
 Re-uploading the same filename overwrites the previous output.
 
-`bucket_name_suffix` is appended to both bucket names. S3 bucket names are
-globally unique, so without it the apply collides with any other reader of this
-post. State is local; add a `backend` block if you want it remote.
+Both buckets are created in the account regional namespace, so their names end
+in `-<account-id>-<region>-an` and only your account can ever own them. State is
+local; add a `backend` block if you want it remote.
 
 ## Notes for the post
 
@@ -61,6 +61,10 @@ post. State is local; add a `backend` block if you want it remote.
   MediaConvert endpoint first. That operation is deprecated — send requests to
   the regional endpoint, which is what `boto3.client("mediaconvert")` does.
 - **MediaConvert runs in the bucket region.** Keep `aws_region` consistent.
+- **Buckets use the account regional namespace.** `bucket_namespace =
+  "account-regional"` requires the `-<account-id>-<region>-an` name suffix, and
+  in exchange no other AWS account can ever claim the name. The default is still
+  the shared global namespace, where any name is first-come, first-served.
 
 ## Phase 2 seams
 

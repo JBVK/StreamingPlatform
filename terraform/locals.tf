@@ -1,10 +1,11 @@
 locals {
-  name_prefix = "${var.project_name}-${var.environment}"
+  name_prefix = var.project_name
 
-  bucket_suffix = var.bucket_name_suffix == "" ? "" : "-${var.bucket_name_suffix}"
+  # Account regional namespace: only this account can ever own these names.
+  bucket_namespace_suffix = "${data.aws_caller_identity.current.account_id}-${data.aws_region.current.region}-an"
 
-  ingest_bucket_name   = "${local.name_prefix}-ingest${local.bucket_suffix}"
-  delivery_bucket_name = "${local.name_prefix}-delivery${local.bucket_suffix}"
+  ingest_bucket_name   = "${local.name_prefix}-ingest-${local.bucket_namespace_suffix}"
+  delivery_bucket_name = "${local.name_prefix}-delivery-${local.bucket_namespace_suffix}"
 
   lambda_function_name = "${local.name_prefix}-job-submit"
 }

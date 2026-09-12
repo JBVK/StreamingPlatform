@@ -1,6 +1,7 @@
 variable "aws_region" {
   description = "Region for all resources. MediaConvert runs in the same region as the buckets."
   type        = string
+  default     = "eu-north-1"
 
   validation {
     condition     = can(regex("^[a-z]{2}(-gov)?-[a-z]+-[0-9]$", var.aws_region))
@@ -15,27 +16,6 @@ variable "project_name" {
   validation {
     condition     = can(regex("^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$", var.project_name))
     error_message = "project_name must be 3-24 characters of lowercase letters, digits and hyphens."
-  }
-}
-
-variable "environment" {
-  type    = string
-  default = "dev"
-
-  validation {
-    condition     = contains(["dev", "test", "prod"], var.environment)
-    error_message = "environment must be one of: dev, test, prod."
-  }
-}
-
-variable "bucket_name_suffix" {
-  description = "Appended to bucket names for global uniqueness, typically the account id. Empty names will collide with other AWS accounts."
-  type        = string
-  default     = ""
-
-  validation {
-    condition     = var.bucket_name_suffix == "" || can(regex("^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$", var.bucket_name_suffix))
-    error_message = "bucket_name_suffix must be empty, or lowercase letters, digits and hyphens."
   }
 }
 
