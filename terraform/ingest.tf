@@ -23,14 +23,6 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "ingest" {
   }
 }
 
-resource "aws_s3_bucket_versioning" "ingest" {
-  bucket = aws_s3_bucket.ingest.id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
 resource "aws_s3_bucket_policy" "ingest" {
   bucket = aws_s3_bucket.ingest.id
   policy = data.aws_iam_policy_document.ingest_bucket.json

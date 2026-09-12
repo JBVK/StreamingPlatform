@@ -12,10 +12,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "ingest" {
     expiration {
       days = var.upload_retention_days
     }
-
-    noncurrent_version_expiration {
-      noncurrent_days = var.upload_retention_days
-    }
   }
 
   rule {
@@ -28,6 +24,4 @@ resource "aws_s3_bucket_lifecycle_configuration" "ingest" {
       days_after_initiation = 7
     }
   }
-
-  depends_on = [aws_s3_bucket_versioning.ingest]
 }

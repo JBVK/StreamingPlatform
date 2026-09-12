@@ -18,7 +18,7 @@ CloudFront, Cognito and playback are phase 2.
 | `notifications.tf` | `s3:ObjectCreated:*` on the upload prefix, into the Lambda. |
 | `lambda.tf` | The job-submit function, packaged from `lambda/job_submit/`. |
 | `iam.tf` | Lambda execution role, and the role MediaConvert assumes. |
-| `delivery.tf` | Private delivery bucket for the HLS output. |
+| `delivery.tf` | Private delivery bucket for the HLS output, versioned. |
 | `outputs.tf` | The values phase 2 consumes. |
 
 The transcode ladder lives in `lambda/job_submit/handler.py`, not in a
@@ -60,6 +60,10 @@ local; add a `backend` block if you want it remote.
 - **No `DescribeEndpoints` call.** Most tutorials still fetch an account-specific
   MediaConvert endpoint first. That operation is deprecated — send requests to
   the regional endpoint, which is what `boto3.client("mediaconvert")` does.
+- **Only the delivery bucket is versioned.** Ingest is a staging area: a source
+  file is transcoded once and expires on a lifecycle rule, and the uploader
+  still has the original. Versioning belongs on the artifact that is expensive
+  to regenerate and served to users, not on the disposable input.
 - **MediaConvert runs in the bucket region.** Keep `aws_region` consistent.
 - **Buckets use the account regional namespace.** `bucket_namespace =
   "account-regional"` requires the `-<account-id>-<region>-an` name suffix, and

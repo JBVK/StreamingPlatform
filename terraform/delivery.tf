@@ -3,6 +3,14 @@ resource "aws_s3_bucket" "delivery" {
   bucket_namespace = "account-regional"
 }
 
+resource "aws_s3_bucket_versioning" "delivery" {
+  bucket = aws_s3_bucket.delivery.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
 resource "aws_s3_bucket_public_access_block" "delivery" {
   bucket = aws_s3_bucket.delivery.id
 
