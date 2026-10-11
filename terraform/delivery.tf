@@ -51,24 +51,6 @@ data "aws_iam_policy_document" "delivery_bucket" {
   }
 
   statement {
-    sid       = "AllowCloudFrontList"
-    effect    = "Allow"
-    actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.delivery.arn]
-
-    principals {
-      type        = "Service"
-      identifiers = ["cloudfront.amazonaws.com"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.platform.arn]
-    }
-  }
-
-  statement {
     sid       = "AllowCloudFrontRead"
     effect    = "Allow"
     actions   = ["s3:GetObject"]

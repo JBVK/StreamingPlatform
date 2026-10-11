@@ -64,7 +64,7 @@ data "aws_iam_policy_document" "web_bucket" {
 resource "aws_s3_object" "player" {
   bucket       = aws_s3_bucket.web.id
   key          = "index.html"
-  content      = templatefile("${path.module}/web/index.html", { output_prefix = var.output_prefix })
+  content      = templatefile("${path.module}/web/index.html", local.player_template_vars)
   content_type = "text/html"
-  etag         = md5(templatefile("${path.module}/web/index.html", { output_prefix = var.output_prefix }))
+  etag         = md5(templatefile("${path.module}/web/index.html", local.player_template_vars))
 }

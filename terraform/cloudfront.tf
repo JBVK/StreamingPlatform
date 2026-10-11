@@ -16,25 +16,6 @@ data "aws_cloudfront_cache_policy" "optimized" {
   name = "Managed-CachingOptimized"
 }
 
-# The listing request carries its arguments in the query string, which
-# CachingOptimized strips.
-data "aws_cloudfront_cache_policy" "query_string" {
-  name = "UseOriginCacheControlHeaders-QueryStrings"
-}
-
-# OAC signs with the origin's Host header, so the viewer's must not be forwarded.
-data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
-  name = "Managed-AllViewerExceptHostHeader"
-}
-
-resource "aws_cloudfront_function" "rewrite_list_request" {
-  name    = "${local.name_prefix}-rewrite-list-request"
-  runtime = "cloudfront-js-2.0"
-  comment = "Rewrite /videos to the delivery bucket root"
-  publish = true
-  code    = file("${path.module}/cloudfront/rewrite-list-request.js")
-}
-
 resource "aws_cloudfront_distribution" "platform" {
   enabled             = true
   default_root_object = "index.html"
@@ -61,24 +42,8 @@ resource "aws_cloudfront_distribution" "platform" {
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
   }
 
-  # The function rewrites this to the delivery bucket root so S3 treats it as
-  # a ListObjectsV2 call; the query string carries the prefix and delimiter.
-  ordered_cache_behavior {
-    path_pattern             = "/videos"
-    target_origin_id         = "delivery"
-    viewer_protocol_policy   = "redirect-to-https"
-    allowed_methods          = ["GET", "HEAD"]
-    cached_methods           = ["GET", "HEAD"]
-    cache_policy_id          = data.aws_cloudfront_cache_policy.query_string.id
-    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
-
-    function_association {
-      event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.rewrite_list_request.arn
-    }
-  }
-
-  # Phase 2 restricts this behaviour with signed cookies and a key group.
+  # OPTIONS is deliberately not allowed: CloudFront does not verify signed
+  # cookies on it.
   ordered_cache_behavior {
     path_pattern           = "/${trimsuffix(var.output_prefix, "/")}/*"
     target_origin_id       = "delivery"
@@ -86,6 +51,7 @@ resource "aws_cloudfront_distribution" "platform" {
     allowed_methods        = ["GET", "HEAD"]
     cached_methods         = ["GET", "HEAD"]
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+    trusted_key_groups     = [aws_cloudfront_key_group.playback.id]
   }
 
   restrictions {

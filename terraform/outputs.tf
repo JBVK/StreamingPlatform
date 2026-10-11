@@ -44,3 +44,20 @@ output "mediaconvert_role_arn" {
 output "job_submit_function_name" {
   value = aws_lambda_function.job_submit.function_name
 }
+
+output "signing_secret_arn" {
+  description = "Put the PEM private key here before anyone tries to play a video."
+  value       = aws_secretsmanager_secret.signing_private_key.arn
+}
+
+output "user_pool_id" {
+  value = aws_cognito_user_pool.users.id
+}
+
+output "hosted_ui_domain" {
+  value = "${aws_cognito_user_pool_domain.users.domain}.auth.${data.aws_region.current.region}.amazoncognito.com"
+}
+
+output "playback_api_endpoint" {
+  value = aws_apigatewayv2_api.playback.api_endpoint
+}

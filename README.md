@@ -7,9 +7,10 @@ event triggers a Lambda, the Lambda submits a MediaConvert job, HLS renditions
 land in a second private bucket, and CloudFront serves them to a small player
 page.
 
-Playback is open: anyone with the CloudFront URL can watch. Restricting *who*
-gets in — Cognito, signed cookies, a key group — is the next phase, and the
-seams for it are marked.
+Playback is private. Users sign in through a Cognito hosted UI; the SPA calls
+an API Gateway route protected by a JWT authorizer, and a Lambda returns
+CloudFront signed cookies plus the list of videos. Without those cookies the
+`video/*` behaviour returns 403.
 
 ![Ingest](Docs/video-platform-ingest.png)
 
@@ -26,7 +27,12 @@ seams for it are marked.
 | `cloudfront.tf` | Distribution, origin access control, cache behaviours. |
 | `cloudfront/rewrite-list-request.js` | Rewrites `/videos` to the bucket root. |
 | `web.tf` | Private bucket holding the player page. |
-| `web/index.html` | hls.js player, video library and quality selector. |
+| `web/index.html` | SPA: Cognito sign-in, library, hls.js player. |
+| `keygroup.tf` | CloudFront public key and key group for signed cookies. |
+| `cognito.tf` | User pool, hosted UI domain, SPA client. |
+| `api.tf` | HTTP API with a Cognito JWT authorizer. |
+| `playback.tf` | Lambda that mints signed cookies and lists videos. |
+| `secrets.tf` | Holds the RSA private key. |
 | `outputs.tf` | The values phase 2 consumes. |
 
 The transcode ladder lives in `lambda/job_submit/handler.py`, not in a
@@ -40,9 +46,18 @@ resource either, so a template would mean Cloud Control API.)
 ## Usage
 
 ```bash
+openssl genrsa -out private.pem 2048
+openssl rsa -in private.pem -pubout -out public.pem
+
 cd terraform
 terraform init
-terraform apply
+terraform apply \
+  -var "signing_public_key=$(cat ../public.pem)" \
+  -var "user_pool_domain_prefix=my-video-platform"
+
+aws secretsmanager put-secret-value \
+  --secret-id "$(terraform output -raw signing_secret_arn)" \
+  --secret-string "file://../private.pem"
 
 aws s3 cp my-talk.mp4 "s3://$(terraform output -raw ingest_bucket_name)/uploads/"
 
@@ -81,12 +96,20 @@ local; add a `backend` block if you want it remote.
 - **Neither bucket is public.** CloudFront reads them through origin access
   control, authorised by a bucket policy condition on the distribution ARN, so
   S3 stays reachable only through the CDN.
-- **The library comes from S3 itself.** `ListObjectsV2` is an operation on the
-  bucket root (`GET /?list-type=2&prefix=video/`), but the root of the
-  distribution serves the player, so a CloudFront Function rewrites `/videos`
-  to `/` before the request reaches S3. The page reads the video ids out of the
-  XML. No database and no manifest to keep in step — at the cost of making the
-  catalog listable by anyone who can reach the distribution.
+- **The library comes from the playback Lambda**, not from the browser listing
+  S3. The Lambda is already behind the JWT authorizer, so the catalog is only
+  visible to someone signed in, and its `s3:ListBucket` grant is scoped to the
+  `video/` prefix.
+- **`OPTIONS` is not in `allowed_methods` on `video/*`.** CloudFront does not
+  verify signed cookies on `OPTIONS` requests, so allowing it would leave an
+  unauthenticated path to the segments.
+- **Cache behaviours are ordered so the protected pattern is not shadowed.**
+  First match wins, and a permissive earlier behaviour would silently defeat
+  the key group.
+- **The playback Lambda is Node, not Python.** Signing needs RSA, and Python's
+  standard library has none — `cryptography` ships compiled binaries that must
+  match Lambda's Linux runtime, so you would be cross-compiling or running
+  Docker to build the zip. Node's `crypto` is part of the runtime.
 - **`PriceClass_100`** restricts edge locations to North America and Europe,
   which is the cheapest tier. Delivery, not transcoding, dominates the bill
   once anyone is watching.

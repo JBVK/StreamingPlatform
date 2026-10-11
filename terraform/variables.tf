@@ -108,3 +108,34 @@ variable "cloudfront_price_class" {
     error_message = "cloudfront_price_class must be PriceClass_100, PriceClass_200 or PriceClass_All."
   }
 }
+
+variable "signing_public_key" {
+  description = "PEM public key for CloudFront signed cookies. Generate with: openssl genrsa -out private.pem 2048 && openssl rsa -in private.pem -pubout -out public.pem"
+  type        = string
+
+  validation {
+    condition     = can(regex("^-----BEGIN PUBLIC KEY-----", trimspace(var.signing_public_key)))
+    error_message = "signing_public_key must be a PEM public key starting with -----BEGIN PUBLIC KEY-----."
+  }
+}
+
+variable "signed_cookie_ttl_seconds" {
+  description = "How long a playback cookie stays valid."
+  type        = number
+  default     = 3600
+
+  validation {
+    condition     = var.signed_cookie_ttl_seconds >= 60 && var.signed_cookie_ttl_seconds <= 86400
+    error_message = "signed_cookie_ttl_seconds must be between 60 and 86400."
+  }
+}
+
+variable "user_pool_domain_prefix" {
+  description = "Globally unique prefix for the Cognito hosted UI domain."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", var.user_pool_domain_prefix))
+    error_message = "user_pool_domain_prefix must be lowercase letters, digits and hyphens."
+  }
+}
