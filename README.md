@@ -84,8 +84,10 @@ plays it on click; `<player_url>#my-talk` goes straight to one video.
 Transcoding takes roughly a minute, so a new upload appears on the next reload.
 
 Output appears under `video/my-talk/` in the delivery bucket — the video id is
-the source filename, lowercased and stripped of anything not `[a-z0-9-]`.
-Re-uploading the same filename overwrites the previous output.
+the source filename, lowercased and stripped of anything not `[a-z0-9-]`. The
+MediaConvert destination ends in that id, so the manifests are named after it
+too and not after the uploaded file. Re-uploading the same filename overwrites
+the previous output.
 
 Both buckets are created in the account regional namespace, so their names end
 in `-<account-id>-<region>-an` and only your account can ever own them. State is

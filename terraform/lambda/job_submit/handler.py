@@ -87,7 +87,7 @@ def job_settings(source_url, video_id):
                 "OutputGroupSettings": {
                     "Type": "HLS_GROUP_SETTINGS",
                     "HlsGroupSettings": {
-                        "Destination": f"s3://{DELIVERY_BUCKET}/{OUTPUT_PREFIX}{video_id}/",
+                        "Destination": f"s3://{DELIVERY_BUCKET}/{OUTPUT_PREFIX}{video_id}/{video_id}",
                         "SegmentLength": SEGMENT_DURATION_SECONDS,
                         "MinSegmentLength": 0,
                         "SegmentControl": "SEGMENTED_FILES",
