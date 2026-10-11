@@ -19,9 +19,17 @@ output "delivery_bucket_arn" {
   value = aws_s3_bucket.delivery.arn
 }
 
-# Phase 2 attaches a CloudFront origin to this domain name.
 output "delivery_bucket_regional_domain_name" {
   value = aws_s3_bucket.delivery.bucket_regional_domain_name
+}
+
+output "player_url" {
+  description = "Open this, then enter a video id."
+  value       = "https://${aws_cloudfront_distribution.platform.domain_name}/"
+}
+
+output "cloudfront_domain_name" {
+  value = aws_cloudfront_distribution.platform.domain_name
 }
 
 output "output_prefix" {

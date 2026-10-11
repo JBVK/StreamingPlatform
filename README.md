@@ -2,10 +2,14 @@
 
 Code for a blog post on building a private video streaming platform on AWS.
 
-Phase 1 — ingest and transcoding — is in `terraform/`. You upload a video to a
-private S3 bucket, an S3 event triggers a Lambda, the Lambda submits a
-MediaConvert job, and HLS renditions land in a second private bucket.
-CloudFront, Cognito and playback are phase 2.
+Everything is in `terraform/`. You upload a video to a private S3 bucket, an S3
+event triggers a Lambda, the Lambda submits a MediaConvert job, HLS renditions
+land in a second private bucket, and CloudFront serves them to a small player
+page.
+
+Playback is open: anyone with the CloudFront URL can watch. Restricting *who*
+gets in — Cognito, signed cookies, a key group — is the next phase, and the
+seams for it are marked.
 
 ![Ingest](Docs/video-platform-ingest.png)
 
@@ -19,6 +23,9 @@ CloudFront, Cognito and playback are phase 2.
 | `lambda.tf` | The job-submit function, packaged from `lambda/job_submit/`. |
 | `iam.tf` | Lambda execution role, and the role MediaConvert assumes. |
 | `delivery.tf` | Private delivery bucket for the HLS output, versioned. |
+| `cloudfront.tf` | Distribution, origin access control, `video/*` behaviour. |
+| `web.tf` | Private bucket holding the player page. |
+| `web/index.html` | hls.js player. |
 | `outputs.tf` | The values phase 2 consumes. |
 
 The transcode ladder lives in `lambda/job_submit/handler.py`, not in a
@@ -37,7 +44,13 @@ terraform init
 terraform apply
 
 aws s3 cp my-talk.mp4 "s3://$(terraform output -raw ingest_bucket_name)/uploads/"
+
+terraform output -raw player_url
 ```
+
+Open the player URL and enter the video id, or go straight to
+`<player_url>#my-talk`. Transcoding takes roughly a minute; the page shows an
+error until the output exists.
 
 Output appears under `video/my-talk/` in the delivery bucket — the video id is
 the source filename, lowercased and stripped of anything not `[a-z0-9-]`.
@@ -64,6 +77,12 @@ local; add a `backend` block if you want it remote.
   file is transcoded once and expires on a lifecycle rule, and the uploader
   still has the original. Versioning belongs on the artifact that is expensive
   to regenerate and served to users, not on the disposable input.
+- **Neither bucket is public.** CloudFront reads them through origin access
+  control, authorised by a bucket policy condition on the distribution ARN, so
+  S3 stays reachable only through the CDN.
+- **`PriceClass_100`** restricts edge locations to North America and Europe,
+  which is the cheapest tier. Delivery, not transcoding, dominates the bill
+  once anyone is watching.
 - **MediaConvert runs in the bucket region.** Keep `aws_region` consistent.
 - **Buckets use the account regional namespace.** `bucket_namespace =
   "account-regional"` requires the `-<account-id>-<region>-an` name suffix, and

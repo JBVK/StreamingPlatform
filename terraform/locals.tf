@@ -6,6 +6,7 @@ locals {
 
   ingest_bucket_name   = "${local.name_prefix}-ingest-${local.bucket_namespace_suffix}"
   delivery_bucket_name = "${local.name_prefix}-delivery-${local.bucket_namespace_suffix}"
+  web_bucket_name      = "${local.name_prefix}-web-${local.bucket_namespace_suffix}"
 
   lambda_function_name = "${local.name_prefix}-job-submit"
 }

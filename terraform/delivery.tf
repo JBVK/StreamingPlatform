@@ -38,7 +38,6 @@ resource "aws_s3_bucket_policy" "delivery" {
   depends_on = [aws_s3_bucket_public_access_block.delivery]
 }
 
-# Phase 2 adds the CloudFront origin access control statement here.
 data "aws_iam_policy_document" "delivery_bucket" {
   statement {
     sid     = "DenyInsecureTransport"
@@ -59,6 +58,24 @@ data "aws_iam_policy_document" "delivery_bucket" {
       test     = "Bool"
       variable = "aws:SecureTransport"
       values   = ["false"]
+    }
+  }
+
+  statement {
+    sid       = "AllowCloudFrontRead"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.delivery.arn}/${var.output_prefix}*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.platform.arn]
     }
   }
 }

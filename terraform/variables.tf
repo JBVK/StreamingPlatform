@@ -97,3 +97,14 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "cloudfront_price_class" {
+  description = "PriceClass_100 is North America and Europe only, and the cheapest."
+  type        = string
+  default     = "PriceClass_100"
+
+  validation {
+    condition     = contains(["PriceClass_100", "PriceClass_200", "PriceClass_All"], var.cloudfront_price_class)
+    error_message = "cloudfront_price_class must be PriceClass_100, PriceClass_200 or PriceClass_All."
+  }
+}

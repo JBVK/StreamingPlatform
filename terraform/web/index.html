@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video platform</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem;
+    font: 16px/1.5 system-ui, sans-serif;
+    max-width: 60rem;
+    margin-inline: auto;
+  }
+  h1 { font-size: 1.25rem; font-weight: 600; }
+  form { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1.5rem; }
+  input {
+    flex: 1 1 18rem;
+    padding: .5rem .75rem;
+    font: inherit;
+    border: 1px solid currentColor;
+    border-radius: .375rem;
+    background: transparent;
+    color: inherit;
+  }
+  button {
+    padding: .5rem 1rem;
+    font: inherit;
+    border: 0;
+    border-radius: .375rem;
+    background: currentColor;
+    cursor: pointer;
+  }
+  button span { color: Canvas; }
+  video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: .375rem; }
+  p.status { opacity: .7; }
+</style>
+</head>
+<body>
+  <h1>Video platform</h1>
+
+  <form id="load">
+    <input id="video-id" name="video-id" placeholder="video id, e.g. testupload" required>
+    <button type="submit"><span>Play</span></button>
+  </form>
+
+  <video id="player" controls playsinline></video>
+  <p class="status" id="status"></p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
+<script>
+  const OUTPUT_PREFIX = "${output_prefix}";
+  const player = document.getElementById("player");
+  const status = document.getElementById("status");
+
+  function play(videoId) {
+    const src = `/$${OUTPUT_PREFIX}$${videoId}/$${videoId}.m3u8`;
+    status.textContent = src;
+
+    if (player.canPlayType("application/vnd.apple.mpegurl")) {
+      player.src = src;
+      return;
+    }
+
+    if (!Hls.isSupported()) {
+      status.textContent = "HLS is not supported in this browser.";
+      return;
+    }
+
+    if (window.hls) window.hls.destroy();
+    window.hls = new Hls();
+    window.hls.loadSource(src);
+    window.hls.attachMedia(player);
+    window.hls.on(Hls.Events.ERROR, (_, data) => {
+      if (data.fatal) status.textContent = `Error: $${data.details}`;
+    });
+  }
+
+  document.getElementById("load").addEventListener("submit", (event) => {
+    event.preventDefault();
+    play(document.getElementById("video-id").value.trim());
+  });
+
+  const fromHash = location.hash.slice(1);
+  if (fromHash) {
+    document.getElementById("video-id").value = fromHash;
+    play(fromHash);
+  }
+</script>
+</body>
+</html>
