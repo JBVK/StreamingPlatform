@@ -25,7 +25,7 @@ seams for it are marked.
 | `delivery.tf` | Private delivery bucket for the HLS output, versioned. |
 | `cloudfront.tf` | Distribution, origin access control, `video/*` behaviour. |
 | `web.tf` | Private bucket holding the player page. |
-| `web/index.html` | hls.js player. |
+| `web/index.html` | hls.js player, video library and quality selector. |
 | `outputs.tf` | The values phase 2 consumes. |
 
 The transcode ladder lives in `lambda/job_submit/handler.py`, not in a
@@ -48,9 +48,9 @@ aws s3 cp my-talk.mp4 "s3://$(terraform output -raw ingest_bucket_name)/uploads/
 terraform output -raw player_url
 ```
 
-Open the player URL and enter the video id, or go straight to
-`<player_url>#my-talk`. Transcoding takes roughly a minute; the page shows an
-error until the output exists.
+Open the player URL. The page lists whatever is in the delivery bucket and
+plays it on click; `<player_url>#my-talk` goes straight to one video.
+Transcoding takes roughly a minute, so a new upload appears on the next reload.
 
 Output appears under `video/my-talk/` in the delivery bucket — the video id is
 the source filename, lowercased and stripped of anything not `[a-z0-9-]`.
@@ -80,6 +80,11 @@ local; add a `backend` block if you want it remote.
 - **Neither bucket is public.** CloudFront reads them through origin access
   control, authorised by a bucket policy condition on the distribution ARN, so
   S3 stays reachable only through the CDN.
+- **The library comes from S3 itself.** The default cache behaviour points at
+  the delivery bucket root with query strings forwarded, so the page calls
+  `ListObjectsV2` through CloudFront and reads the video ids out of the XML. No
+  database and no manifest to keep in step — at the cost of making the catalog
+  listable by anyone who can reach the distribution.
 - **`PriceClass_100`** restricts edge locations to North America and Europe,
   which is the cheapest tier. Delivery, not transcoding, dominates the bill
   once anyone is watching.

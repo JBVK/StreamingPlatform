@@ -16,11 +16,21 @@ data "aws_cloudfront_cache_policy" "optimized" {
   name = "Managed-CachingOptimized"
 }
 
+# The listing request carries its arguments in the query string, which
+# CachingOptimized strips.
+data "aws_cloudfront_cache_policy" "query_string" {
+  name = "UseOriginCacheControlHeaders-QueryStrings"
+}
+
+# OAC signs with the origin's Host header, so the viewer's must not be forwarded.
+data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
 resource "aws_cloudfront_distribution" "platform" {
-  enabled             = true
-  comment             = local.name_prefix
-  default_root_object = "index.html"
-  price_class         = var.cloudfront_price_class
+  enabled     = true
+  comment     = local.name_prefix
+  price_class = var.cloudfront_price_class
 
   origin {
     origin_id                = "web"
@@ -34,7 +44,19 @@ resource "aws_cloudfront_distribution" "platform" {
     origin_access_control_id = aws_cloudfront_origin_access_control.delivery.id
   }
 
+  # A bare "/" with query strings reaches the delivery bucket root, which is how
+  # the player lists the available videos.
   default_cache_behavior {
+    target_origin_id         = "delivery"
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.query_string.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "/index.html"
     target_origin_id       = "web"
     viewer_protocol_policy = "redirect-to-https"
     allowed_methods        = ["GET", "HEAD"]

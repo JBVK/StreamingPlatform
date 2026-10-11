@@ -5,88 +5,270 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video platform</title>
 <style>
-  :root { color-scheme: light dark; }
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa;
+    --surface: #fff;
+    --text: #1a1a18;
+    --muted: #6b6b66;
+    --line: #e4e4e0;
+    --accent: #2f6f4f;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16161a;
+      --surface: #1f1f24;
+      --text: #ececf0;
+      --muted: #9b9ba5;
+      --line: #32323a;
+      --accent: #6fcf97;
+    }
+  }
+
+  * { box-sizing: border-box; }
   body {
     margin: 0;
-    padding: 2rem 1rem;
-    font: 16px/1.5 system-ui, sans-serif;
-    max-width: 60rem;
-    margin-inline: auto;
+    padding-block: 2.5rem 4rem;
+    padding-inline: 1.25rem;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  h1 { font-size: 1.25rem; font-weight: 600; }
-  form { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1.5rem; }
-  input {
-    flex: 1 1 18rem;
-    padding: .5rem .75rem;
+  .shell { max-width: 62rem; margin-inline: auto; }
+
+  header { margin-bottom: 2rem; }
+  h1 { margin: 0; font-size: 1.4rem; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: .35rem 0 0; color: var(--muted); font-size: .9rem; }
+
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 2.5rem;
+  }
+  .stage[hidden] { display: none; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: .85rem 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  .bar h2 { margin: 0; font-size: .95rem; font-weight: 600; flex: 1 1 auto; }
+  .bar .state { color: var(--muted); font-size: .85rem; }
+
+  .quality { display: flex; gap: .3rem; }
+  .quality button {
+    padding: .3rem .7rem;
     font: inherit;
-    border: 1px solid currentColor;
-    border-radius: .375rem;
+    font-size: .8rem;
+    color: var(--muted);
     background: transparent;
-    color: inherit;
-  }
-  button {
-    padding: .5rem 1rem;
-    font: inherit;
-    border: 0;
-    border-radius: .375rem;
-    background: currentColor;
+    border: 1px solid var(--line);
+    border-radius: 999px;
     cursor: pointer;
   }
-  button span { color: Canvas; }
-  video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: .375rem; }
-  p.status { opacity: .7; }
+  .quality button[aria-pressed="true"] {
+    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .9rem; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: .9rem;
+  }
+  .card {
+    text-align: left;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card[aria-current="true"] { border-color: var(--accent); }
+  .card .thumb {
+    aspect-ratio: 16 / 9;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--line), var(--surface));
+    color: var(--muted);
+    font-size: 1.5rem;
+  }
+  .card .name {
+    display: block;
+    padding: .6rem .75rem .7rem;
+    font-size: .9rem;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+  }
+
+  .note { color: var(--muted); font-size: .9rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
 </style>
 </head>
 <body>
-  <h1>Video platform</h1>
+<div class="shell">
 
-  <form id="load">
-    <input id="video-id" name="video-id" placeholder="video id, e.g. testupload" required>
-    <button type="submit"><span>Play</span></button>
-  </form>
+  <header>
+    <h1>Video platform</h1>
+    <p>Private ingest and transcoding on AWS. Upload to the ingest bucket and it appears here.</p>
+  </header>
 
-  <video id="player" controls playsinline></video>
-  <p class="status" id="status"></p>
+  <section class="stage" id="stage" hidden>
+    <video id="player" controls playsinline></video>
+    <div class="bar">
+      <h2 id="now-playing"></h2>
+      <span class="state" id="state"></span>
+      <div class="quality" id="quality"></div>
+    </div>
+  </section>
+
+  <h3>Library</h3>
+  <div class="grid" id="grid"></div>
+  <p class="note" id="empty" hidden></p>
+
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <script>
   const OUTPUT_PREFIX = "${output_prefix}";
+
+  const grid = document.getElementById("grid");
+  const empty = document.getElementById("empty");
+  const stage = document.getElementById("stage");
   const player = document.getElementById("player");
-  const status = document.getElementById("status");
+  const nowPlaying = document.getElementById("now-playing");
+  const state = document.getElementById("state");
+  const quality = document.getElementById("quality");
 
-  function play(videoId) {
-    const src = `/$${OUTPUT_PREFIX}$${videoId}/$${videoId}.m3u8`;
-    status.textContent = src;
+  let hls = null;
 
-    if (player.canPlayType("application/vnd.apple.mpegurl")) {
-      player.src = src;
+  async function listVideos() {
+    const url = `/?list-type=2&delimiter=/&prefix=$${encodeURIComponent(OUTPUT_PREFIX)}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`list failed: $${response.status}`);
+    }
+
+    const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
+
+    return [...xml.getElementsByTagName("CommonPrefixes")]
+      .map((node) => node.getElementsByTagName("Prefix")[0]?.textContent ?? "")
+      .map((prefix) => prefix.slice(OUTPUT_PREFIX.length).replace(/\/$/, ""))
+      .filter(Boolean);
+  }
+
+  function renderLibrary(ids) {
+    grid.replaceChildren();
+
+    if (!ids.length) {
+      empty.hidden = false;
+      empty.textContent = "No videos yet. Upload one to the ingest bucket under uploads/.";
       return;
     }
+
+    empty.hidden = true;
+
+    for (const id of ids) {
+      const card = document.createElement("button");
+      card.className = "card";
+      card.dataset.id = id;
+      card.innerHTML = `<span class="thumb">&#9654;</span><span class="name"></span>`;
+      card.querySelector(".name").textContent = id;
+      card.addEventListener("click", () => play(id));
+      grid.append(card);
+    }
+  }
+
+  function markCurrent(id) {
+    for (const card of grid.children) {
+      card.setAttribute("aria-current", String(card.dataset.id === id));
+    }
+  }
+
+  function renderQuality(levels) {
+    quality.replaceChildren();
+    if (!levels.length) return;
+
+    const options = [{ label: "Auto", index: -1 }].concat(
+      levels.map((level, index) => ({ label: `$${level.height}p`, index }))
+    );
+
+    for (const option of options) {
+      const button = document.createElement("button");
+      button.textContent = option.label;
+      button.setAttribute("aria-pressed", String(hls.currentLevel === option.index));
+      button.addEventListener("click", () => {
+        hls.currentLevel = option.index;
+        for (const sibling of quality.children) {
+          sibling.setAttribute("aria-pressed", String(sibling === button));
+        }
+      });
+      quality.append(button);
+    }
+  }
+
+  function play(id) {
+    const src = `/$${OUTPUT_PREFIX}$${id}/$${id}.m3u8`;
+
+    stage.hidden = false;
+    nowPlaying.textContent = id;
+    state.textContent = "loading";
+    quality.replaceChildren();
+    markCurrent(id);
+    location.hash = id;
+
+    if (hls) { hls.destroy(); hls = null; }
 
     if (!Hls.isSupported()) {
-      status.textContent = "HLS is not supported in this browser.";
+      // Safari plays HLS natively, but exposes no rendition list.
+      player.src = src;
+      state.textContent = "native playback";
       return;
     }
 
-    if (window.hls) window.hls.destroy();
-    window.hls = new Hls();
-    window.hls.loadSource(src);
-    window.hls.attachMedia(player);
-    window.hls.on(Hls.Events.ERROR, (_, data) => {
-      if (data.fatal) status.textContent = `Error: $${data.details}`;
+    hls = new Hls();
+    hls.loadSource(src);
+    hls.attachMedia(player);
+
+    hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+      state.textContent = "";
+      renderQuality(data.levels);
+      player.play().catch(() => {});
+    });
+
+    hls.on(Hls.Events.ERROR, (_, data) => {
+      if (!data.fatal) return;
+      state.textContent = data.response?.code === 403
+        ? "not found - still transcoding?"
+        : data.details;
     });
   }
 
-  document.getElementById("load").addEventListener("submit", (event) => {
-    event.preventDefault();
-    play(document.getElementById("video-id").value.trim());
-  });
-
-  const fromHash = location.hash.slice(1);
-  if (fromHash) {
-    document.getElementById("video-id").value = fromHash;
-    play(fromHash);
-  }
+  listVideos()
+    .then((ids) => {
+      renderLibrary(ids);
+      const wanted = location.hash.slice(1);
+      if (wanted && ids.includes(wanted)) play(wanted);
+    })
+    .catch((error) => {
+      empty.hidden = false;
+      empty.textContent = `Could not list videos: $${error.message}`;
+    });
 </script>
 </body>
 </html>

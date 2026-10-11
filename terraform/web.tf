@@ -3,15 +3,6 @@ resource "aws_s3_bucket" "web" {
   bucket_namespace = "account-regional"
 }
 
-resource "aws_s3_bucket_public_access_block" "web" {
-  bucket = aws_s3_bucket.web.id
-
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
 resource "aws_s3_bucket_server_side_encryption_configuration" "web" {
   bucket = aws_s3_bucket.web.id
 
@@ -26,8 +17,6 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "web" {
 resource "aws_s3_bucket_policy" "web" {
   bucket = aws_s3_bucket.web.id
   policy = data.aws_iam_policy_document.web_bucket.json
-
-  depends_on = [aws_s3_bucket_public_access_block.web]
 }
 
 data "aws_iam_policy_document" "web_bucket" {

@@ -11,15 +11,6 @@ resource "aws_s3_bucket_versioning" "delivery" {
   }
 }
 
-resource "aws_s3_bucket_public_access_block" "delivery" {
-  bucket = aws_s3_bucket.delivery.id
-
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
 resource "aws_s3_bucket_server_side_encryption_configuration" "delivery" {
   bucket = aws_s3_bucket.delivery.id
 
@@ -34,8 +25,6 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "delivery" {
 resource "aws_s3_bucket_policy" "delivery" {
   bucket = aws_s3_bucket.delivery.id
   policy = data.aws_iam_policy_document.delivery_bucket.json
-
-  depends_on = [aws_s3_bucket_public_access_block.delivery]
 }
 
 data "aws_iam_policy_document" "delivery_bucket" {
@@ -58,6 +47,24 @@ data "aws_iam_policy_document" "delivery_bucket" {
       test     = "Bool"
       variable = "aws:SecureTransport"
       values   = ["false"]
+    }
+  }
+
+  statement {
+    sid       = "AllowCloudFrontList"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.delivery.arn]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.platform.arn]
     }
   }
 
