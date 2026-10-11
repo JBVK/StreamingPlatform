@@ -28,9 +28,10 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
 }
 
 resource "aws_cloudfront_distribution" "platform" {
-  enabled     = true
-  comment     = local.name_prefix
-  price_class = var.cloudfront_price_class
+  enabled             = true
+  default_root_object = "index.html"
+  comment             = local.name_prefix
+  price_class         = var.cloudfront_price_class
 
   origin {
     origin_id                = "web"
@@ -44,19 +45,7 @@ resource "aws_cloudfront_distribution" "platform" {
     origin_access_control_id = aws_cloudfront_origin_access_control.delivery.id
   }
 
-  # A bare "/" with query strings reaches the delivery bucket root, which is how
-  # the player lists the available videos.
   default_cache_behavior {
-    target_origin_id         = "delivery"
-    viewer_protocol_policy   = "redirect-to-https"
-    allowed_methods          = ["GET", "HEAD"]
-    cached_methods           = ["GET", "HEAD"]
-    cache_policy_id          = data.aws_cloudfront_cache_policy.query_string.id
-    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
-  }
-
-  ordered_cache_behavior {
-    path_pattern           = "/index.html"
     target_origin_id       = "web"
     viewer_protocol_policy = "redirect-to-https"
     allowed_methods        = ["GET", "HEAD"]
@@ -64,14 +53,17 @@ resource "aws_cloudfront_distribution" "platform" {
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
   }
 
+  # Serves the HLS segments, and the ListObjectsV2 response the player builds
+  # the library from, which is why query strings are forwarded.
   # Phase 2 restricts this behaviour with signed cookies and a key group.
   ordered_cache_behavior {
-    path_pattern           = "/${trimsuffix(var.output_prefix, "/")}/*"
-    target_origin_id       = "delivery"
-    viewer_protocol_policy = "redirect-to-https"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+    path_pattern             = "/${trimsuffix(var.output_prefix, "/")}/*"
+    target_origin_id         = "delivery"
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.query_string.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
   }
 
   restrictions {

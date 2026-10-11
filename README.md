@@ -80,11 +80,11 @@ local; add a `backend` block if you want it remote.
 - **Neither bucket is public.** CloudFront reads them through origin access
   control, authorised by a bucket policy condition on the distribution ARN, so
   S3 stays reachable only through the CDN.
-- **The library comes from S3 itself.** The default cache behaviour points at
-  the delivery bucket root with query strings forwarded, so the page calls
-  `ListObjectsV2` through CloudFront and reads the video ids out of the XML. No
-  database and no manifest to keep in step — at the cost of making the catalog
-  listable by anyone who can reach the distribution.
+- **The library comes from S3 itself.** The `video/*` behaviour forwards query
+  strings, so the page calls `ListObjectsV2` through CloudFront and reads the
+  video ids out of the XML. No database and no manifest to keep in step — at
+  the cost of making the catalog listable by anyone who can reach the
+  distribution.
 - **`PriceClass_100`** restricts edge locations to North America and Europe,
   which is the cheapest tier. Delivery, not transcoding, dominates the bill
   once anyone is watching.

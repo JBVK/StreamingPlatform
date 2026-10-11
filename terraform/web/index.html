@@ -157,7 +157,7 @@
   let hls = null;
 
   async function listVideos() {
-    const url = `/?list-type=2&delimiter=/&prefix=$${encodeURIComponent(OUTPUT_PREFIX)}`;
+    const url = `/$${OUTPUT_PREFIX}?list-type=2&delimiter=/&prefix=$${encodeURIComponent(OUTPUT_PREFIX)}`;
     const response = await fetch(url);
 
     if (!response.ok) {
