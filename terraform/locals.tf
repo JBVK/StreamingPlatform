@@ -15,6 +15,5 @@ locals {
     output_prefix  = var.output_prefix
     cognito_domain = "${var.user_pool_domain_prefix}.auth.${data.aws_region.current.region}.amazoncognito.com"
     client_id      = aws_cognito_user_pool_client.spa.id
-    api_endpoint   = aws_apigatewayv2_api.playback.api_endpoint
   }
 }

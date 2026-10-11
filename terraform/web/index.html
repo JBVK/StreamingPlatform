@@ -149,7 +149,6 @@
   const OUTPUT_PREFIX = "${output_prefix}";
   const COGNITO_DOMAIN = "${cognito_domain}";
   const CLIENT_ID = "${client_id}";
-  const API_ENDPOINT = "${api_endpoint}";
   const REDIRECT_URI = window.location.origin + "/";
 
   const grid = document.getElementById("grid");
@@ -192,7 +191,7 @@
   // The cookies come back HttpOnly, so the browser attaches them to segment
   // requests without this page ever seeing them.
   async function startSession(idToken) {
-    const response = await fetch(`$${API_ENDPOINT}/playback`, {
+    const response = await fetch("/api/playback", {
       method: "POST",
       headers: { authorization: idToken },
       credentials: "include",

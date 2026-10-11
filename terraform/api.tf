@@ -1,13 +1,6 @@
 resource "aws_apigatewayv2_api" "playback" {
   name          = "${local.name_prefix}-playback"
   protocol_type = "HTTP"
-
-  cors_configuration {
-    allow_origins     = ["https://${aws_cloudfront_distribution.platform.domain_name}"]
-    allow_methods     = ["POST"]
-    allow_headers     = ["authorization", "content-type"]
-    allow_credentials = true
-  }
 }
 
 resource "aws_apigatewayv2_authorizer" "cognito" {
@@ -32,7 +25,7 @@ resource "aws_apigatewayv2_integration" "playback" {
 
 resource "aws_apigatewayv2_route" "playback" {
   api_id             = aws_apigatewayv2_api.playback.id
-  route_key          = "POST /playback"
+  route_key          = "POST /api/playback"
   target             = "integrations/${aws_apigatewayv2_integration.playback.id}"
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.cognito.id

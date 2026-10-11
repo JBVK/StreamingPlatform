@@ -64,6 +64,21 @@ aws s3 cp my-talk.mp4 "s3://$(terraform output -raw ingest_bucket_name)/uploads/
 terraform output -raw player_url
 ```
 
+Create a user, since the pool allows no self-registration:
+
+```bash
+aws cognito-idp admin-create-user \
+  --user-pool-id "$(terraform output -raw user_pool_id)" \
+  --username you@example.com \
+  --user-attributes Name=email,Value=you@example.com Name=email_verified,Value=true \
+  --message-action SUPPRESS
+
+aws cognito-idp admin-set-user-password \
+  --user-pool-id "$(terraform output -raw user_pool_id)" \
+  --username you@example.com \
+  --password 'ChooseSomethingLong1' --permanent
+```
+
 Open the player URL. The page lists whatever is in the delivery bucket and
 plays it on click; `<player_url>#my-talk` goes straight to one video.
 Transcoding takes roughly a minute, so a new upload appears on the next reload.
@@ -100,6 +115,11 @@ local; add a `backend` block if you want it remote.
   S3. The Lambda is already behind the JWT authorizer, so the catalog is only
   visible to someone signed in, and its `s3:ListBucket` grant is scoped to the
   `video/` prefix.
+- **The playback API is routed through CloudFront**, not called directly. A
+  cookie can only be set for its own domain, so an API on
+  `*.execute-api.amazonaws.com` cannot set one the browser will send to
+  `*.cloudfront.net`. The `/api/*` behaviour puts both on the same origin,
+  which is also why the API needs no CORS configuration.
 - **`OPTIONS` is not in `allowed_methods` on `video/*`.** CloudFront does not
   verify signed cookies on `OPTIONS` requests, so allowing it would leave an
   unauthenticated path to the segments.
