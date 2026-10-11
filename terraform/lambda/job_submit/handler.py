@@ -19,7 +19,6 @@ QUEUE_ARN = os.environ.get("QUEUE_ARN") or None
 
 UNSAFE_CHARACTERS = re.compile(r"[^a-z0-9-]+")
 
-# DescribeEndpoints is deprecated; the regional endpoint is resolved automatically.
 mediaconvert = boto3.client("mediaconvert")
 
 
@@ -58,16 +57,11 @@ def rendition(name_modifier, width, height, max_bitrate, audio_bitrate):
 
 
 RENDITIONS = [
-    rendition("_1080p", 1920, 1080, 5_000_000, 128_000),
-    rendition("_480p", 854, 480, 1_500_000, 96_000),
+    rendition(name_modifier="_1080p", width=1920, height=1080, max_bitrate=5_000_000, audio_bitrate=128_000),
+    rendition(name_modifier="_480p", width=854, height=480, max_bitrate=1_500_000, audio_bitrate=96_000),
 ]
 
-
 def video_id_from_key(key):
-    """Derive a path-safe video id from the source filename.
-
-    uploads/My Talk (final).mp4 -> my-talk-final
-    """
     stem = PurePosixPath(key).stem.lower()
     video_id = UNSAFE_CHARACTERS.sub("-", stem).strip("-")
 
@@ -109,18 +103,20 @@ def job_settings(source_url, video_id):
 
 def submit_job(bucket, key):
     video_id = video_id_from_key(key)
+    source_url = f"s3://{bucket}/{key}"
 
     job = {
         "Role": MEDIACONVERT_ROLE_ARN,
-        "Settings": job_settings(f"s3://{bucket}/{key}", video_id),
+        "Settings": job_settings(source_url=source_url, video_id=video_id),
         "UserMetadata": {"video_id": video_id, "source_key": key},
     }
 
     if QUEUE_ARN:
         job["Queue"] = QUEUE_ARN
 
-    job_id = mediaconvert.create_job(**job)["Job"]["Id"]
-
+    response = mediaconvert.create_job(**job)
+    job_id = response["Job"]["Id"]
+    
     logger.info("Submitted job %s for %s -> %s", job_id, key, video_id)
     return job_id
 
@@ -128,8 +124,8 @@ def submit_job(bucket, key):
 def handler(event, context):
     job_ids = [
         submit_job(
-            record["s3"]["bucket"]["name"],
-            urllib.parse.unquote_plus(record["s3"]["object"]["key"]),
+            bucket=record["s3"]["bucket"]["name"],
+            key=urllib.parse.unquote_plus(record["s3"]["object"]["key"]),
         )
         for record in event["Records"]
     ]
