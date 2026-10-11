@@ -23,7 +23,8 @@ seams for it are marked.
 | `lambda.tf` | The job-submit function, packaged from `lambda/job_submit/`. |
 | `iam.tf` | Lambda execution role, and the role MediaConvert assumes. |
 | `delivery.tf` | Private delivery bucket for the HLS output, versioned. |
-| `cloudfront.tf` | Distribution, origin access control, `video/*` behaviour. |
+| `cloudfront.tf` | Distribution, origin access control, cache behaviours. |
+| `cloudfront/rewrite-list-request.js` | Rewrites `/videos` to the bucket root. |
 | `web.tf` | Private bucket holding the player page. |
 | `web/index.html` | hls.js player, video library and quality selector. |
 | `outputs.tf` | The values phase 2 consumes. |
@@ -80,11 +81,12 @@ local; add a `backend` block if you want it remote.
 - **Neither bucket is public.** CloudFront reads them through origin access
   control, authorised by a bucket policy condition on the distribution ARN, so
   S3 stays reachable only through the CDN.
-- **The library comes from S3 itself.** The `video/*` behaviour forwards query
-  strings, so the page calls `ListObjectsV2` through CloudFront and reads the
-  video ids out of the XML. No database and no manifest to keep in step — at
-  the cost of making the catalog listable by anyone who can reach the
-  distribution.
+- **The library comes from S3 itself.** `ListObjectsV2` is an operation on the
+  bucket root (`GET /?list-type=2&prefix=video/`), but the root of the
+  distribution serves the player, so a CloudFront Function rewrites `/videos`
+  to `/` before the request reaches S3. The page reads the video ids out of the
+  XML. No database and no manifest to keep in step — at the cost of making the
+  catalog listable by anyone who can reach the distribution.
 - **`PriceClass_100`** restricts edge locations to North America and Europe,
   which is the cheapest tier. Delivery, not transcoding, dominates the bill
   once anyone is watching.
