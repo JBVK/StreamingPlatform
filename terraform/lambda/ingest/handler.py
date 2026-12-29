@@ -11,7 +11,7 @@ import boto3
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
-DELIVERY_BUCKET = os.environ["DELIVERY_BUCKET"]
+VIDEO_BUCKET = os.environ["VIDEO_BUCKET"]
 OUTPUT_PREFIX = os.environ["OUTPUT_PREFIX"]
 MEDIACONVERT_ROLE_ARN = os.environ["MEDIACONVERT_ROLE_ARN"]
 SEGMENT_DURATION_SECONDS = int(os.environ["SEGMENT_DURATION_SECONDS"])
@@ -87,7 +87,7 @@ def job_settings(source_url, video_id):
                 "OutputGroupSettings": {
                     "Type": "HLS_GROUP_SETTINGS",
                     "HlsGroupSettings": {
-                        "Destination": f"s3://{DELIVERY_BUCKET}/{OUTPUT_PREFIX}{video_id}/{video_id}",
+                        "Destination": f"s3://{VIDEO_BUCKET}/{OUTPUT_PREFIX}{video_id}/{video_id}",
                         "SegmentLength": SEGMENT_DURATION_SECONDS,
                         "MinSegmentLength": 0,
                         "SegmentControl": "SEGMENTED_FILES",

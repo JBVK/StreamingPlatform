@@ -5,12 +5,12 @@ import { S3Client, ListObjectsV2Command } from "@aws-sdk/client-s3";
 const DISTRIBUTION_DOMAIN = process.env.DISTRIBUTION_DOMAIN;
 const KEY_PAIR_ID = process.env.KEY_PAIR_ID;
 const SECRET_ARN = process.env.SECRET_ARN;
-const DELIVERY_BUCKET = process.env.DELIVERY_BUCKET;
+const VIDEO_BUCKET = process.env.VIDEO_BUCKET;
 const OUTPUT_PREFIX = process.env.OUTPUT_PREFIX;
 const COOKIE_TTL_SECONDS = Number(process.env.COOKIE_TTL_SECONDS);
 
 for (const [name, value] of Object.entries({
-  DISTRIBUTION_DOMAIN, KEY_PAIR_ID, SECRET_ARN, OUTPUT_PREFIX, DELIVERY_BUCKET,
+  DISTRIBUTION_DOMAIN, KEY_PAIR_ID, SECRET_ARN, OUTPUT_PREFIX, VIDEO_BUCKET,
 })) {
   if (!value) throw new Error(`Missing environment variable: ${name}`);
 }
@@ -43,7 +43,7 @@ function policyFor(resource, expiresAt) {
 
 async function listVideos() {
   const result = await s3.send(new ListObjectsV2Command({
-    Bucket: DELIVERY_BUCKET,
+    Bucket: VIDEO_BUCKET,
     Prefix: OUTPUT_PREFIX,
     Delimiter: "/",
   }));

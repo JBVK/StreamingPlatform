@@ -139,3 +139,14 @@ variable "user_pool_domain_prefix" {
     error_message = "user_pool_domain_prefix must be lowercase letters, digits and hyphens."
   }
 }
+
+variable "api_rate_limit_per_5_minutes" {
+  description = "Requests one IP may make to /api/* in any 5-minute window before WAF blocks it."
+  type        = number
+  default     = 300
+
+  validation {
+    condition     = var.api_rate_limit_per_5_minutes >= 10 && var.api_rate_limit_per_5_minutes <= 2000000000
+    error_message = "api_rate_limit_per_5_minutes must be between 10 and 2000000000."
+  }
+}

@@ -1,10 +1,10 @@
-resource "aws_s3_bucket" "web" {
-  bucket           = local.web_bucket_name
+resource "aws_s3_bucket" "spa" {
+  bucket           = local.spa_bucket_name
   bucket_namespace = "account-regional"
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "web" {
-  bucket = aws_s3_bucket.web.id
+resource "aws_s3_bucket_server_side_encryption_configuration" "spa" {
+  bucket = aws_s3_bucket.spa.id
 
   rule {
     apply_server_side_encryption_by_default {
@@ -14,20 +14,20 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "web" {
   }
 }
 
-resource "aws_s3_bucket_policy" "web" {
-  bucket = aws_s3_bucket.web.id
-  policy = data.aws_iam_policy_document.web_bucket.json
+resource "aws_s3_bucket_policy" "spa" {
+  bucket = aws_s3_bucket.spa.id
+  policy = data.aws_iam_policy_document.spa_bucket.json
 }
 
-data "aws_iam_policy_document" "web_bucket" {
+data "aws_iam_policy_document" "spa_bucket" {
   statement {
     sid     = "DenyInsecureTransport"
     effect  = "Deny"
     actions = ["s3:*"]
 
     resources = [
-      aws_s3_bucket.web.arn,
-      "${aws_s3_bucket.web.arn}/*",
+      aws_s3_bucket.spa.arn,
+      "${aws_s3_bucket.spa.arn}/*",
     ]
 
     principals {
@@ -46,7 +46,7 @@ data "aws_iam_policy_document" "web_bucket" {
     sid       = "AllowCloudFrontRead"
     effect    = "Allow"
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.web.arn}/*"]
+    resources = ["${aws_s3_bucket.spa.arn}/*"]
 
     principals {
       type        = "Service"
@@ -62,9 +62,9 @@ data "aws_iam_policy_document" "web_bucket" {
 }
 
 resource "aws_s3_object" "player" {
-  bucket       = aws_s3_bucket.web.id
+  bucket       = aws_s3_bucket.spa.id
   key          = "index.html"
-  content      = templatefile("${path.module}/web/index.html", local.player_template_vars)
+  content      = templatefile("${path.module}/spa/index.html", local.player_template_vars)
   content_type = "text/html"
-  etag         = md5(templatefile("${path.module}/web/index.html", local.player_template_vars))
+  etag         = md5(templatefile("${path.module}/spa/index.html", local.player_template_vars))
 }

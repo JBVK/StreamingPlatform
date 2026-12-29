@@ -21,7 +21,7 @@ resource "aws_lambda_function" "playback" {
       KEY_PAIR_ID         = aws_cloudfront_public_key.signing.id
       SECRET_ARN          = aws_secretsmanager_secret.signing_private_key.arn
       OUTPUT_PREFIX       = var.output_prefix
-      DELIVERY_BUCKET     = aws_s3_bucket.delivery.id
+      VIDEO_BUCKET        = aws_s3_bucket.video.id
       COOKIE_TTL_SECONDS  = var.signed_cookie_ttl_seconds
     }
   }
@@ -59,7 +59,7 @@ data "aws_iam_policy_document" "playback" {
     sid       = "ListVideos"
     effect    = "Allow"
     actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.delivery.arn]
+    resources = [aws_s3_bucket.video.arn]
 
     condition {
       test     = "StringLike"
