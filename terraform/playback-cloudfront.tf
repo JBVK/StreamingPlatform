@@ -20,7 +20,7 @@ data "aws_cloudfront_cache_policy" "disabled" {
   name = "Managed-CachingDisabled"
 }
 
-# OAC signs with the origin's Host header, so the viewer's must not be forwarded.
+# API Gateway routes on Host, so it must see its own, not the viewer's.
 data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
   name = "Managed-AllViewerExceptHostHeader"
 }
